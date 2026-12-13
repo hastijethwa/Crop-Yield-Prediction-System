@@ -30,7 +30,14 @@ from sklearn.metrics import r2_score, mean_absolute_error, mean_squared_error
 # ─────────────────────────────────────────────────────────────────
 print("⏳  Loading & cleaning data …")
 
-df = pd.read_csv("crop_production.csv")
+from pathlib import Path
+BASE_DIR = Path(__file__).resolve().parent
+DATA_FILE = BASE_DIR / "crop_production.csv"
+if not DATA_FILE.exists():
+    raise FileNotFoundError(
+        f"Dataset not found: {DATA_FILE}. Place crop_production.csv beside application.py."
+    )
+df = pd.read_csv(DATA_FILE)
 df.columns      = df.columns.str.strip()
 df["Season"]    = df["Season"].str.strip()
 df["Crop"]      = df["Crop"].str.strip()
@@ -159,8 +166,8 @@ def make_top_crops_chart():
                  color="Yield", color_continuous_scale=["#1e3a5f", GREEN])
     fig.update_layout(**plotly_layout,
         title=dict(text="🥇 Top 15 Crops by Avg Yield", font=dict(size=13, color=TEXT)),
-        coloraxis_showscale=False, xaxis_title="Avg Yield (t/ha)", yaxis_title="",
-        yaxis=dict(tickfont=dict(size=10), **{k:v for k,v in plotly_layout["yaxis"].items() if k not in ["tickfont"]}))
+        coloraxis_showscale=False, xaxis_title="Avg Yield (t/ha)", yaxis_title="")
+    fig.update_yaxes(tickfont=dict(size=10))
     return fig
 
 
@@ -183,8 +190,8 @@ def make_state_chart():
                  color_continuous_scale=["#1e3a8a", BLUE])
     fig.update_layout(**plotly_layout,
         title=dict(text="🗺️ Top 12 States by Avg Yield", font=dict(size=13, color=TEXT)),
-        coloraxis_showscale=False, xaxis_title="", yaxis_title="Avg Yield (t/ha)",
-        xaxis=dict(tickangle=-30, tickfont=dict(size=9), **{k:v for k,v in plotly_layout["xaxis"].items() if k not in ["tickangle","tickfont"]}))
+        coloraxis_showscale=False, xaxis_title="", yaxis_title="Avg Yield (t/ha)")
+    fig.update_xaxes(tickangle=-30, tickfont=dict(size=9))
     return fig
 
 
@@ -195,42 +202,25 @@ def make_area_chart():
                  color_continuous_scale=["#2d1b69", PURPLE])
     fig.update_layout(**plotly_layout,
         title=dict(text="🌱 Area Harvested — Top 10 Crops (M ha)", font=dict(size=13, color=TEXT)),
-        coloraxis_showscale=False, xaxis_title="Million Hectares", yaxis_title="",
-        yaxis=dict(tickfont=dict(size=10), **{k:v for k,v in plotly_layout["yaxis"].items() if k not in ["tickfont"]}))
+        coloraxis_showscale=False, xaxis_title="Million Hectares", yaxis_title="")
+    fig.update_yaxes(tickfont=dict(size=10))
     return fig
+
 
 def make_model_compare():
     names = list(results.keys())
-    r2s = [results[n]["R2"] for n in names]
-    colors = [RED, GREEN, YELLOW]
-
+    r2s   = [results[n]["R2"] for n in names]
+    colors= [RED, GREEN, YELLOW]
     fig = go.Figure(go.Bar(
-        x=names,
-        y=r2s,
-        marker_color=colors,
-        marker_line_width=0,
-        text=[f"{v*100:.1f}%" for v in r2s],
-        textposition="outside",
+        x=names, y=r2s, marker_color=colors, marker_line_width=0,
+        text=[f"{v*100:.1f}%" for v in r2s], textposition="outside",
         textfont=dict(size=13, color=TEXT),
         hovertemplate="%{x}<br>R²: %{y:.4f}<extra></extra>",
     ))
-
-    layout = plotly_layout.copy()
-    layout["yaxis"] = {
-        **layout.get("yaxis", {}),
-        "range": [0, 1.12],
-        "tickformat": ".0%",
-    }
-
-    fig.update_layout(
-        **layout,
-        title=dict(
-            text="🏆 Model R² Comparison",
-            font=dict(size=13, color=TEXT)
-        ),
-        showlegend=False
-    )
-
+    fig.update_layout(**plotly_layout,
+        title=dict(text="🏆 Model R² Comparison", font=dict(size=13, color=TEXT)),
+        showlegend=False)
+    fig.update_yaxes(range=[0, 1.12], tickformat=".0%")
     return fig
 
 
@@ -256,38 +246,21 @@ def make_pred_actual():
     return fig
 
 
-
 def make_feat_imp():
     fig = go.Figure(go.Bar(
-        x=feat_imp.values,
-        y=feat_imp.index,
+        x=feat_imp.values, y=feat_imp.index,
         orientation="h",
-        marker=dict(
-            color=feat_imp.values,
-            colorscale=[[0, "#1e3a5f"], [1, GREEN]],
-            line_width=0
-        ),
+        marker=dict(color=feat_imp.values,
+                    colorscale=[[0, "#1e3a5f"], [1, GREEN]],
+                    line_width=0),
         text=[f"{v*100:.1f}%" for v in feat_imp.values],
         textposition="outside",
         hovertemplate="%{y}: %{x:.4f}<extra></extra>",
     ))
-
-    layout = plotly_layout.copy()
-    layout["yaxis"] = {
-        **layout.get("yaxis", {}),
-        "tickfont": dict(size=12)
-    }
-
-    fig.update_layout(
-        **layout,
-        title=dict(
-            text="🔍 Feature Importance (Random Forest)",
-            font=dict(size=13, color=TEXT)
-        ),
-        xaxis_title="Importance Score",
-        yaxis_title=""
-    )
-
+    fig.update_layout(**plotly_layout,
+        title=dict(text="🔍 Feature Importance (Random Forest)", font=dict(size=13, color=TEXT)),
+        xaxis_title="Importance Score", yaxis_title="")
+    fig.update_yaxes(tickfont=dict(size=12))
     return fig
 
 
@@ -592,8 +565,8 @@ def update_charts(states, seasons, crops, years):
                     color="Yield", color_continuous_scale=["#1e3a5f", GREEN])
     tcrops.update_layout(**plotly_layout,
         title=dict(text="🥇 Top 15 Crops by Avg Yield", font=dict(size=13, color=TEXT)),
-        coloraxis_showscale=False, xaxis_title="Avg Yield (t/ha)", yaxis_title="",
-        yaxis=dict(tickfont=dict(size=10), **{k:v for k,v in plotly_layout["yaxis"].items() if k not in ["tickfont"]}))
+        coloraxis_showscale=False, xaxis_title="Avg Yield (t/ha)", yaxis_title="")
+    tcrops.update_yaxes(tickfont=dict(size=10))
 
     # Donut
     sp = d.groupby("Season")["Production"].sum().reset_index()
@@ -611,8 +584,8 @@ def update_charts(states, seasons, crops, years):
                        color_continuous_scale=["#1e3a8a", BLUE])
     state_fig.update_layout(**plotly_layout,
         title=dict(text="🗺️ Top States by Avg Yield", font=dict(size=13, color=TEXT)),
-        coloraxis_showscale=False, xaxis_title="", yaxis_title="Avg Yield (t/ha)",
-        xaxis=dict(tickangle=-30, tickfont=dict(size=9), **{k:v for k,v in plotly_layout["xaxis"].items() if k not in ["tickangle","tickfont"]}))
+        coloraxis_showscale=False, xaxis_title="", yaxis_title="Avg Yield (t/ha)")
+    state_fig.update_xaxes(tickangle=-30, tickfont=dict(size=9))
 
     # Area
     ac = d.groupby("Crop")["Area"].sum().sort_values(ascending=False).head(10).reset_index()
@@ -621,8 +594,8 @@ def update_charts(states, seasons, crops, years):
                       color="Area_M", color_continuous_scale=["#2d1b69", PURPLE])
     area_fig.update_layout(**plotly_layout,
         title=dict(text="🌱 Area Harvested — Top 10 Crops", font=dict(size=13, color=TEXT)),
-        coloraxis_showscale=False, xaxis_title="Million Hectares", yaxis_title="",
-        yaxis=dict(tickfont=dict(size=10), **{k:v for k,v in plotly_layout["yaxis"].items() if k not in ["tickfont"]}))
+        coloraxis_showscale=False, xaxis_title="Million Hectares", yaxis_title="")
+    area_fig.update_yaxes(tickfont=dict(size=10))
 
     # Yield distribution
     ydist = go.Figure(go.Histogram(
@@ -642,4 +615,4 @@ def update_charts(states, seasons, crops, years):
 # ─────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     print("\n🚀  Dashboard ready →  http://127.0.0.1:8050\n")
-    app.run(debug=True, port=8050)
+    app.run(debug=False, port=8050)
